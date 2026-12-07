@@ -34,7 +34,10 @@ project( GDExtensionTemplate
         0.1.0
 )
 
-if(MSVC)
+if(POLICY CMP0177)
+    cmake_policy(SET CMP0177 NEW)
+    endif()
+    if(MSVC)
     add_compile_options(/FS)
 endif()
 
@@ -144,3 +147,37 @@ target_link_libraries( ${PROJECT_NAME}
     PRIVATE
         godot-cpp
 )
+
+# --- Pure C++ Simulation Library ---
+file(GLOB_RECURSE CORE_SIM_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/core_sim/*.cpp")
+file(GLOB_RECURSE CORE_SIM_HEADERS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/core_sim/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/core_sim/*.hpp")
+
+add_library(core_sim STATIC ${CORE_SIM_SOURCES} ${CORE_SIM_HEADERS})
+target_include_directories(core_sim PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/core_sim")
+target_compile_features(core_sim PUBLIC cxx_std_20)
+
+# Link core_sim into the Godot GDExtension library
+target_link_libraries(${PROJECT_NAME} PRIVATE core_sim)
+
+# --- Automated Unit Tests (Catch2 v3) ---
+include(FetchContent)
+FetchContent_Declare(
+    Catch2
+    GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+    GIT_TAG v3.7.1
+)
+FetchContent_MakeAvailable(Catch2)
+
+enable_testing()
+file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp")
+add_executable(core_sim_test_runner ${TEST_SOURCES})
+
+set_target_properties(core_sim_test_runner PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests_bin"
+    RUNTIME_OUTPUT_DIRECTORY_DEBUG "${CMAKE_BINARY_DIR}/tests_bin/Debug"
+    RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/tests_bin/Release"
+)
+
+target_link_libraries(core_sim_test_runner PRIVATE core_sim Catch2::Catch2WithMain)
+add_test(NAME core_sim_tests COMMAND $<TARGET_FILE:core_sim_test_runner>)
+

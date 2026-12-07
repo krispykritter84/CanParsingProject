@@ -1,0 +1,1 @@
+int health_check() { return 1; }
