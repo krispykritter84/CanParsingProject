@@ -34,6 +34,10 @@ project( GDExtensionTemplate
         0.1.0
 )
 
+if(MSVC)
+    add_compile_options(/FS)
+endif()
+
 # Create our library
 add_library( ${PROJECT_NAME} SHARED )
 
